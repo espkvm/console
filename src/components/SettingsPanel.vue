@@ -46,6 +46,7 @@ import {
   type TelegramChats,
 } from "../state/device";
 import MaskTable from "./MaskTable.vue";
+import UsbTable from "./UsbTable.vue";
 import { networkRows, type NetworkRow } from "../state/wifiScan";
 import { changePassword, createViewToken, loadSession, logout, revokeViewToken } from "../state/auth";
 import {
@@ -420,6 +421,14 @@ async function showGroup(name: string) {
   void head.offsetWidth; /* restart the animation */
   head.classList.add("settings-group-flash");
 }
+/* A setting from another section (the USB table links to them). */
+function openSetting(key: string) {
+  const section = props.schema.find((s) => s.key === key)?.section;
+  if (!section) return;
+  active.value = section;
+  query.value = "";
+  void showSetting(key);
+}
 /* One setting's row, the same way. A row that is not drawn (its group folded
    because the board lacks it) falls back to the group's heading. */
 async function showSetting(key: string) {
@@ -458,6 +467,12 @@ const currentSection = computed(() => active.value || sections.value[0]?.id || "
 const showUsbVideo = computed(
   () => currentSection.value === "video" && !query.value.trim() && props.usbVideoControl,
 );
+/* Built in but left out at start-up: say why instead of hiding it. */
+const usbVideoBlocked = computed(() => {
+  const cap = props.caps.usb_video;
+  if (currentSection.value !== "video" || query.value.trim() || !cap?.compiled || cap.available) return null;
+  return cap.reason ?? null;
+});
 const usbDisplayIndex = computed(() => {
   const state = props.usbVideo;
   if (!state?.selected) return 0;
@@ -1349,6 +1364,14 @@ async function doRevertCert() {
               </div>
               <div class="setting-control"><code>{{ usbVideo.fingerprint }}</code></div>
             </div>
+          </template>
+          <template v-else-if="usbVideoBlocked">
+            <h3 class="settings-group">{{ t("USB screen sharing") }}</h3>
+            <p class="setting-note">{{ t(usbVideoBlocked) }}</p>
+          </template>
+          <template v-if="currentSection === 'usb' && !query.trim()">
+            <h3 class="settings-group" data-group="Functions">{{ t("Functions") }}</h3>
+            <UsbTable :schema="schema" :values="values" :caps="caps" :disabled="busy" :save="write" @open="openSetting" />
           </template>
           <div v-if="currentSection === 'vpn'" class="setting">
             <div class="setting-head">

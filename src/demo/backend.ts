@@ -11,6 +11,8 @@
 import capabilities from "./fixtures/capabilities.json";
 import pins from "./fixtures/pins.json";
 import schema from "./fixtures/schema.json";
+import usbFixture from "./fixtures/usb.json";
+import { fnsFromValues } from "../state/usb";
 import settingsFixture from "./fixtures/settings.json";
 import systemInfo from "./fixtures/system-info.json";
 import videoStatus from "./fixtures/video-status.json";
@@ -747,6 +749,11 @@ async function route(
         return json(cecStatus());
       /* ESP-KVM Tools on the made-up machine: a desktop install, clipboard read
          allowed, power not. */
+      /* The weights are usb_budget.c's own, printed on a host. What is on
+         the cable follows the demo's settings, as if it had just started.
+         The demo board has no USB screen sharing. */
+      case "/api/v1/usb":
+        return json({ ...usbFixture, on: fnsFromValues(settings) });
       case "/api/v1/tools":
         return json({ mode: "tools", port: true, connected: true, version: "0.1.0", os: "linux",
           ops: ["ping", "info", "clipboard.get", "clipboard.set", "power"] });

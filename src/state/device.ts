@@ -17,6 +17,7 @@
  * header of its own without permission the device never grants, so this is what
  * tells the two apart. See KVM_CONSOLE_HEADER in the firmware.
  */
+import type { UsbPort } from "./usb";
 import { t, tm } from "../i18n";
 export const CONSOLE_HEADER = { "X-ESP-KVM": "1" } as const;
 
@@ -711,6 +712,11 @@ export interface TelegramChats {
   /** The bot's username, without the @. */
   bot: string;
   chats: TelegramChat[];
+}
+
+/** The target's USB port: functions, their cost, what is on now (state/usb.ts). */
+export async function loadUsb(): Promise<UsbPort> {
+  return getJson<UsbPort>("/api/v1/usb");
 }
 
 export async function loadNotifyStatus(): Promise<NotifyStatus> {
@@ -1863,6 +1869,7 @@ export function settingBlockedReason(
 export const SECTION_TITLES: Record<string, string> = {
   video: tm("Video"),
   input: tm("Input"),
+  usb: tm("USB"),
   storage: tm("Virtual media"),
   power: tm("Power"),
   network: tm("Network"),
@@ -1878,6 +1885,7 @@ export const SECTION_TITLES: Record<string, string> = {
 export const SECTION_ORDER = [
   "video",
   "input",
+  "usb",
   "storage",
   "power",
   "network",

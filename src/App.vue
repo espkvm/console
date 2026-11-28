@@ -14,6 +14,7 @@ import { loadRunbooks } from "./runbookScript";
 import type { Command } from "./ui/commands";
 import CommandPalette from "./components/CommandPalette.vue";
 import { useImmersive } from "./ui/immersive";
+import { useRotateFullscreen } from "./ui/rotateFullscreen";
 import { setHaptic } from "./ui/haptic";
 import { pageTitle } from "./ui/title";
 import { createFavicon, faviconState } from "./ui/favicon";
@@ -904,6 +905,7 @@ const touchSensitivity = computed(() => (Number(values.value.mouse_sens ?? 100) 
 /* Full screen without the bars (ui/immersive.ts), when Settings -> UI says so. */
 const fsHideBars = computed(() => values.value.ui_fs_hide !== false);
 const { immersive, barsShown, show: showBars } = useImmersive({ enabled: fsHideBars, engaged });
+useRotateFullscreen({ enabled: computed(() => values.value.ui_fs_rotate !== false) });
 /* Settings -> UI -> which controls are shown (see ui/features.ts). */
 watchEffect(() => setUiHidden(String(values.value.ui_hidden ?? "")));
 /* Settings -> UI -> Vibration on a phone. */

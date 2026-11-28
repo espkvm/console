@@ -21,7 +21,7 @@ npm run typecheck
 ```
 
 `npm run dev` proxies to a real device instead of the mock; point it with
-`ESPKVM_PROXY_TARGET` (default `http://10.42.0.151`).
+`ESPKVM_PROXY_TARGET` (default `https://espkvm.local`).
 
 ## Build
 

@@ -12,6 +12,8 @@ const configDir = path.dirname(fileURLToPath(import.meta.url));
 const proxyRoute = (target, extra = {}) => ({
   target,
   changeOrigin: true,
+  /* The device's certificate comes from its own CA. */
+  secure: false,
   ...extra,
 });
 
@@ -33,7 +35,7 @@ export default defineConfig(({ mode }) => {
   const target =
     process.env.ESPKVM_PROXY_TARGET ||
     env.ESPKVM_PROXY_TARGET ||
-    "http://10.42.0.151";
+    "https://espkvm.local";
 
   /* `npm run dev:mock` serves a simulated device instead of proxying to a real
      one, so the interface can be developed and reviewed without hardware. */

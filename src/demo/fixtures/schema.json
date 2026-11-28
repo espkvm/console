@@ -1884,17 +1884,17 @@
       "section": "power",
       "group": "Serial console",
       "title": "Serial port over USB",
-      "help": "A serial port on the USB cable the target already has, so no wires. Linux sees it as /dev/ttyACM0, Windows as a COM port, macOS as /dev/cu.usbmodem*. \"Serial console\": the serial console uses it instead of the pins below; on Linux run a login on it with \"systemctl enable --now serial-getty@ttyACM0\". \"Agent\": it is for espkvm-agent, a small program on the target that shows what the machine is and shares its clipboard. Not together with a gamepad. Takes effect after a restart.",
+      "help": "A serial port on the USB cable the target already has, so no wires. Linux sees it as /dev/ttyACM0, Windows as a COM port, macOS as /dev/cu.usbmodem*. \"Serial console\": the serial console uses it instead of the pins below; on Linux run a login on it with \"systemctl enable --now serial-getty@ttyACM0\". \"ESP-KVM Tools\": for the small program of that name on the target, which shows what the machine is and shares its clipboard. Takes effect after a restart.",
       "type": "enum",
       "choices": [
         "off",
         "console",
-        "agent"
+        "tools"
       ],
       "labels": [
         "Off",
         "Serial console",
-        "Agent"
+        "ESP-KVM Tools"
       ],
       "default": 0,
       "requires": "hid",
@@ -2907,6 +2907,16 @@
       "profile": true
     },
     {
+      "key": "ui_fs_rotate",
+      "section": "ui",
+      "group": "Full screen",
+      "title": "Full screen when the phone turns sideways",
+      "help": "Turn the phone on its side and the console goes full screen, as on video sites. Turn it upright and it comes back. Some browsers want a tap first, then the first tap after turning does it. iPhone Safari has no full screen for pages.",
+      "type": "bool",
+      "default": 1,
+      "profile": true
+    },
+    {
       "key": "ui_touch_kbd",
       "section": "ui",
       "group": "Touch controls",
@@ -3259,6 +3269,118 @@
           15
         ]
       }
+    },
+    {
+      "key": "aud_usb",
+      "section": "audio",
+      "group": "Sound over USB",
+      "title": "Sound over USB",
+      "help": "For a board that cannot take the sound from HDMI. The target gets a USB speaker, \"ESP-KVM Speaker\"; pick it as the sound output there, and what it plays comes to the console and the recordings. The target's own speakers go quiet while it is picked, and a BIOS plays nothing to it. When on, it is used instead of HDMI audio. Takes effect after a restart.",
+      "type": "bool",
+      "default": 0,
+      "requires": "hid",
+      "reboot": true
+    },
+    {
+      "key": "usb_name",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB name on the target",
+      "help": "What the target's device list calls this device. \"Plain\": Generic USB Device, USB Disk, USB Speaker. \"Custom\": names and USB IDs of your own. Takes effect after a restart.",
+      "type": "enum",
+      "choices": [
+        "espkvm",
+        "plain",
+        "custom"
+      ],
+      "labels": [
+        "ESP-KVM",
+        "Plain (Generic USB Device)",
+        "Custom"
+      ],
+      "default": 0,
+      "requires": "hid",
+      "reboot": true
+    },
+    {
+      "key": "usb_mfr",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB manufacturer",
+      "help": "Up to 32 plain Latin characters. The virtual drive shows the first 8. Empty: ESP-KVM.",
+      "type": "string",
+      "maxLength": 32,
+      "default": "ESP-KVM",
+      "requires": "hid",
+      "reboot": true,
+      "showIf": {
+        "key": "usb_name",
+        "eq": 2
+      }
+    },
+    {
+      "key": "usb_product",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB product",
+      "help": "Up to 32 plain Latin characters. The virtual drive shows the first 16. Empty: ESP-KVM.",
+      "type": "string",
+      "maxLength": 32,
+      "default": "ESP-KVM",
+      "requires": "hid",
+      "reboot": true,
+      "showIf": {
+        "key": "usb_name",
+        "eq": 2
+      }
+    },
+    {
+      "key": "usb_sn",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB serial number",
+      "help": "Empty: made from the device's MAC address, so it differs between devices.",
+      "type": "string",
+      "maxLength": 32,
+      "default": "",
+      "requires": "hid",
+      "reboot": true,
+      "showIf": {
+        "key": "usb_name",
+        "eq": 2
+      }
+    },
+    {
+      "key": "usb_vid",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB vendor ID",
+      "help": "4 hex digits. 303A is Espressif's. ESP-KVM Tools on the target finds the device by these IDs, so with other IDs it does not see it. Use only an ID that is yours to use.",
+      "type": "string",
+      "maxLength": 6,
+      "default": "303A",
+      "requires": "hid",
+      "reboot": true,
+      "showIf": {
+        "key": "usb_name",
+        "eq": 2
+      }
+    },
+    {
+      "key": "usb_pid",
+      "section": "usb",
+      "group": "Names",
+      "title": "USB product ID",
+      "help": "4 hex digits. Empty: one of 4012, 4013, 4032 or 4033, by the serial port and speaker settings. A set ID stays the same when those change, and Windows may then need the device removed in Device Manager once.",
+      "type": "string",
+      "maxLength": 6,
+      "default": "",
+      "requires": "hid",
+      "reboot": true,
+      "showIf": {
+        "key": "usb_name",
+        "eq": 2
+      }
     }
   ],
   "sections": [
@@ -3276,6 +3398,11 @@
       "id": "input",
       "title": "Input",
       "blurb": "Keyboard and pointer, as the target sees them."
+    },
+    {
+      "id": "usb",
+      "title": "USB",
+      "blurb": "What the target finds on its USB cable, and what fits on the port."
     },
     {
       "id": "storage",

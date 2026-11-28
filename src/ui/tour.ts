@@ -322,11 +322,21 @@ export const TOUR_FEATURES: TourFeature[] = [
     state: (c) => (c.passwordSet ? tm("Password set") : tm("No password")),
   },
   {
+    icon: "usb",
+    title: tm("USB on the target"),
+    line: tm("Which USB functions the target gets, and how much of the port each one takes."),
+    since: "0.93.0",
+    actions: [{ label: tm("USB"), section: "usb" }],
+  },
+  {
     icon: "eye-off",
     title: tm("Seen by the target"),
     line: tm("The name the target sees for the USB devices and the monitor: ESP-KVM, a plain one, or your own."),
     since: "0.84.0",
-    actions: [{ label: tm("System"), section: "system", group: "Seen by the target" }],
+    actions: [
+      { label: tm("USB"), section: "usb", group: "Names" },
+      { label: tm("System"), section: "system", group: "Seen by the target" },
+    ],
   },
   {
     icon: "screen",
