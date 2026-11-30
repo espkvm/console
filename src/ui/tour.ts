@@ -186,7 +186,7 @@ export const TOUR_FEATURES: TourFeature[] = [
   {
     icon: "power",
     title: tm("KVM switch"),
-    line: tm("Several machines behind one device: pick one by name in the Power menu. One wire to the switch's button, or a TESmart switch over the network."),
+    line: tm("Several machines behind one device: pick one by name in the Power menu. One wire to the switch's button, a TESmart switch over the network, any switch with a serial control port, or the switch's own hotkey."),
     since: "0.87.0",
     actions: [{ label: tm("Set up"), section: "power", group: "KVM switch" }],
     docs: DOCS + "wiring.md#a-kvm-switch",

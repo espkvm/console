@@ -1352,12 +1352,14 @@
       "section": "power",
       "group": "KVM switch",
       "title": "KVM switch",
-      "help": "A KVM switch between this device and several machines, so the console's Power menu lists them. \"button\": a GPIO wired to the switch's select button, each press moves it to the next machine. \"tesmart\": a TESmart switch told the machine over the network, no wires.",
+      "help": "A KVM switch between this device and several machines, so the console's Power menu lists them. \"button\": a GPIO wired to the switch's select button, each press moves it to the next machine. \"tesmart\": a TESmart switch told the machine over the network, no wires. \"serial\": a switch with a serial control port (RS-232), told the machine over two wires. \"hotkey\": the device types the switch's own hotkey, for a switch with neither.",
       "type": "enum",
       "choices": [
         "off",
         "button",
-        "tesmart"
+        "tesmart",
+        "serial",
+        "hotkey"
       ],
       "default": 0
     },
@@ -1389,6 +1391,112 @@
       "showIf": {
         "key": "kvmsw_mode",
         "eq": 2
+      }
+    },
+    {
+      "key": "kvmsw_proto",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "Switch commands",
+      "help": "What the switch understands on its serial port. \"TESmart\": TESmart's 6-byte commands, and the device can ask it which machine is on. \"Text command\": the command below, for any other switch.",
+      "type": "enum",
+      "choices": [
+        "tesmart",
+        "text"
+      ],
+      "labels": [
+        "TESmart",
+        "Text command"
+      ],
+      "default": 0,
+      "showIf": {
+        "key": "kvmsw_mode",
+        "eq": 3
+      }
+    },
+    {
+      "key": "kvmsw_cmd",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "Select command",
+      "help": "What to send to pick a machine, from the switch's manual. {n} is the machine from 1, {nn} the same in two digits (01), {n0} from 0. \\r and \\n are the line ending, \\xHH any byte. For example: sw i{nn}\\r",
+      "type": "string",
+      "maxLength": 95,
+      "default": "",
+      "ascii": true,
+      "showIf": {
+        "key": "kvmsw_proto",
+        "eq": 1
+      }
+    },
+    {
+      "key": "kvmsw_keys",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "Switch hotkey",
+      "help": "The keys that pick a machine, from the switch's manual, pressed one after another. {n} is the machine from 1. Keys go by name (scrolllock, ctrl, f1, enter) and a chord joins them with +, for example ctrl+alt+{n}. Some switches only listen to a real keyboard on their console port.",
+      "type": "string",
+      "maxLength": 95,
+      "default": "scrolllock scrolllock {n}",
+      "ascii": true,
+      "showIf": {
+        "key": "kvmsw_mode",
+        "eq": 4
+      }
+    },
+    {
+      "key": "kvmsw_tx",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "TX pin (to the switch's RX)",
+      "help": "The GPIO this device sends on. An RS-232 port (9-pin, +-12 V) needs a MAX3232 module in between, or it damages the pin. -1 until you pick one.",
+      "type": "int",
+      "min": -1,
+      "max": 54,
+      "default": -1,
+      "pin": true,
+      "showIf": {
+        "key": "kvmsw_mode",
+        "eq": 3
+      }
+    },
+    {
+      "key": "kvmsw_rx",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "RX pin (from the switch's TX)",
+      "help": "Optional. With it the device reads which machine a TESmart switch is on, also after a press on the switch itself. -1 if not wired.",
+      "type": "int",
+      "min": -1,
+      "max": 54,
+      "default": -1,
+      "pin": true,
+      "showIf": {
+        "key": "kvmsw_mode",
+        "eq": 3
+      }
+    },
+    {
+      "key": "kvmsw_baud",
+      "section": "power",
+      "group": "KVM switch",
+      "title": "Speed (baud)",
+      "help": "The switch's serial speed, from its manual. TESmart uses 9600. Always 8 data bits, no parity, one stop bit.",
+      "type": "enum",
+      "choices": [
+        "9600",
+        "19200",
+        "38400",
+        "57600",
+        "115200",
+        "230400",
+        "460800",
+        "921600"
+      ],
+      "default": 0,
+      "showIf": {
+        "key": "kvmsw_mode",
+        "eq": 3
       }
     },
     {
@@ -1426,12 +1534,12 @@
       "title": "Machine names",
       "help": "Names for the console, in the switch's order, split by commas. For example: NAS, Desktop. Empty gives Machine 1, Machine 2.",
       "type": "string",
+      "maxLength": 95,
       "default": "",
       "showIf": {
         "key": "kvmsw_mode",
         "ne": 0
-      },
-      "maxLength": 95
+      }
     },
     {
       "key": "kvmsw_ms",
@@ -1442,8 +1550,8 @@
       "type": "int",
       "min": 50,
       "max": 2000,
-      "default": 200,
       "unit": "ms",
+      "default": 200,
       "showIf": {
         "key": "kvmsw_mode",
         "eq": 1
