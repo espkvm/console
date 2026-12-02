@@ -310,8 +310,12 @@ export interface SystemInfo {
     up: boolean;
     mbps: number;
     mode?: "ethernet" | "wifi" | "ap" | "auto";
-    /** The link carrying traffic now; differs from `mode` only in "auto". */
-    active?: "ethernet" | "wifi" | "ap";
+    /**
+     * The link carrying traffic now; differs from `mode` in "auto", and is
+     * "usb" while the network over the target's cable stands in for a link
+     * that is down.
+     */
+    active?: "ethernet" | "wifi" | "ap" | "usb";
     /** The board has a wired port, so "auto" can be offered. */
     hasEth?: boolean;
     wifiUp?: boolean;
@@ -335,6 +339,13 @@ export interface SystemInfo {
      * without IPv6.
      */
     ipv6?: string[];
+    /**
+     * The network over the target's USB cable, where this boot offers it:
+     * `up` once the target has turned the link on, `ip4` once the target's
+     * DHCP server gave an address ("" before). Null when the setting is off,
+     * absent on older firmware.
+     */
+    usb?: { up: boolean; ip4: string } | null;
   };
   /**
    * ATX power control state, when the firmware reports it.
@@ -433,8 +444,8 @@ function rejectFromXhr(xhr: XMLHttpRequest, fallback: string): Error {
   return new Error(fallback);
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { cache: "no-store" });
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { cache: "no-store", signal });
   if (res.status === 401) throw new Unauthorized();
   if (!res.ok) throw new Error(t("{url} returned {status}", { url, status: res.status }));
   return (await res.json()) as T;
@@ -715,8 +726,8 @@ export interface TelegramChats {
 }
 
 /** The target's USB port: functions, their cost, what is on now (state/usb.ts). */
-export async function loadUsb(): Promise<UsbPort> {
-  return getJson<UsbPort>("/api/v1/usb");
+export async function loadUsb(signal?: AbortSignal): Promise<UsbPort> {
+  return getJson<UsbPort>("/api/v1/usb", signal);
 }
 
 export async function loadNotifyStatus(): Promise<NotifyStatus> {

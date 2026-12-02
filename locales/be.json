@@ -2297,6 +2297,11 @@
   "After a restart": "Пасля перазапуску",
   "Not with the old BIOS keyboard": "Не разам з клавіятурай для старога BIOS",
   "Not with a pad-only gamepad": "Не разам з геймпадам без астатняга",
+  "not with the USB network": "не разам з сеткай праз USB",
+  "Not with the USB network: turn it off first.": "Не разам з сеткай праз USB: спачатку выключыце яе.",
+  "not until the USB network is off for good": "толькі калі сетка праз USB будзе выключана канчаткова",
+  "Not until the USB network is off for good: choose this once the device is back after the restart.": "Толькі калі сетка праз USB будзе выключана канчаткова: выберыце гэта, калі прылада вернецца пасля перазапуску.",
+  "Not with profile \"{name}\": it has the old BIOS keyboard or a pad-only gamepad.": "Не з профілем «{name}»: у ім старая клавіятура BIOS або толькі геймпад.",
   "Could not read the USB port: {error}": "Не ўдалося прачытаць стан USB-порта: {error}",
   "Endpoints": "Эндпоінты",
   "{used} of {max}": "{used} з {max}",
@@ -2325,5 +2330,12 @@
   "Optional. With it the device reads which machine a TESmart switch is on, also after a press on the switch itself. -1 if not wired.": "Неабавязкова. З ім прылада даведваецца, якая машына выбрана на пераключальніку TESmart, у тым ліку пасля націскання кнопкі на самім пераключальніку. -1, калі не падключаны.",
   "The switch's serial speed, from its manual. TESmart uses 9600. Always 8 data bits, no parity, one stop bit.": "Хуткасць паслядоўнага порта пераключальніка, з яго інструкцыі. У TESmart — 9600. Заўсёды 8 біт даных, без цотнасці, адзін стопавы біт.",
   "Several machines behind one device: pick one by name in the Power menu. One wire to the switch's button, a TESmart switch over the network, any switch with a serial control port, or the switch's own hotkey.": "Некалькі машын за адной прыладай: выбірайце патрэбную па імені ў меню «Сілкаванне». Адзін провад да кнопкі пераключальніка, пераключальнік TESmart па сетцы, любы пераключальнік з паслядоўным портам кіравання або ўласная гарачая клавіша пераключальніка.",
-  "Hotkey": "Гарачая клавіша"
+  "Hotkey": "Гарачая клавіша",
+  "USB network - {ip}": "Сетка праз USB - {ip}",
+  "USB network - waiting for an address from the target": "Сетка праз USB - чакае адрас ад мэтавага камп’ютара",
+  "USB network - the target has not turned the link on": "Сетка праз USB - мэтавы камп’ютар не ўключыў злучэнне",
+  "over the USB cable": "праз кабель USB",
+  "USB network": "Сетка праз USB",
+  "Network over the target's USB cable": "Сетка праз кабель USB мэтавага камп’ютара",
+  "For a device with no network cable of its own. The target gets a USB network card, \"ESP-KVM Network\"; share the target's connection on it (macOS: Internet Sharing; Linux: a \"Shared to other computers\" connection; Windows: Internet Connection Sharing) and this device takes an address from it. Ethernet and WiFi stay first while they are up. The link is there only while the target's system is running and sharing: not in its BIOS, while it restarts or after it crashes, so keep another way in for those. Uses the endpoints of the serial port over USB or the gamepad, so it may not fit with all of them, and not with the old BIOS keyboard or a pad-only gamepad. Takes effect after a restart.": "Для прылады без уласнага сеткавага кабеля. Мэтавы камп’ютар атрымлівае сеткавую карту USB, \"ESP-KVM Network\"; адкрыйце на ёй агульны доступ да злучэння мэтавага камп’ютара (macOS: Internet Sharing; Linux: злучэнне \"Shared to other computers\"; Windows: Internet Connection Sharing), і гэтая прылада атрымае ад яго адрас. Ethernet і WiFi застаюцца першымі, пакуль яны працуюць. Злучэнне ёсць толькі пакуль сістэма мэтавага камп’ютара працуе і раздае доступ: не ў яго BIOS, не падчас перазапуску і не пасля збою, таму пакіньце для такіх выпадкаў іншы спосаб доступу. Выкарыстоўвае канцавыя пункты паслядоўнага порта праз USB або геймпада, таму можа не змясціцца разам з усімі імі, і не разам з клавіятурай для старога BIOS або геймпадам без астатняга. Пачынае дзейнічаць пасля перазапуску."
 }
