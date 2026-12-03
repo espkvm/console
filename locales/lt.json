@@ -2297,6 +2297,11 @@
   "After a restart": "Paleidus iš naujo",
   "Not with the old BIOS keyboard": "Ne kartu su klaviatūra senam BIOS",
   "Not with a pad-only gamepad": "Ne kartu su vien žaidimų pultu",
+  "not with the USB network": "ne kartu su tinklu per USB",
+  "Not with the USB network: turn it off first.": "Ne kartu su tinklu per USB: pirma jį išjunkite.",
+  "not until the USB network is off for good": "tik kai tinklas per USB bus išjungtas galutinai",
+  "Not until the USB network is off for good: choose this once the device is back after the restart.": "Tik kai tinklas per USB bus išjungtas galutinai: pasirinkite tai, kai įrenginys vėl prisijungs po paleidimo iš naujo.",
+  "Not with profile \"{name}\": it has the old BIOS keyboard or a pad-only gamepad.": "Ne su profiliu „{name}“: jame sena BIOS klaviatūra arba tik žaidimų pultas.",
   "Could not read the USB port: {error}": "Nepavyko nuskaityti USB prievado būsenos: {error}",
   "Endpoints": "Galiniai taškai",
   "{used} of {max}": "{used} iš {max}",
@@ -2325,5 +2330,12 @@
   "Optional. With it the device reads which machine a TESmart switch is on, also after a press on the switch itself. -1 if not wired.": "Neprivaloma. Su juo įrenginys sužino, kuris kompiuteris pasirinktas TESmart jungiklyje, taip pat po paspaudimo ant paties jungiklio. -1, jei neprijungtas.",
   "The switch's serial speed, from its manual. TESmart uses 9600. Always 8 data bits, no parity, one stop bit.": "Jungiklio nuosekliojo prievado greitis, iš jo instrukcijos. TESmart naudoja 9600. Visada 8 duomenų bitai, be lyginumo, vienas stop bitas.",
   "Several machines behind one device: pick one by name in the Power menu. One wire to the switch's button, a TESmart switch over the network, any switch with a serial control port, or the switch's own hotkey.": "Keli kompiuteriai už vieno įrenginio: pasirinkite reikiamą pagal pavadinimą meniu „Maitinimas“. Vienas laidas prie jungiklio mygtuko, TESmart jungiklis per tinklą, bet koks jungiklis su nuosekliuoju valdymo prievadu arba paties jungiklio spartusis klavišas.",
-  "Hotkey": "Spartusis klavišas"
+  "Hotkey": "Spartusis klavišas",
+  "USB network - {ip}": "Tinklas per USB - {ip}",
+  "USB network - waiting for an address from the target": "Tinklas per USB - laukiama adreso iš tikslinio kompiuterio",
+  "USB network - the target has not turned the link on": "Tinklas per USB - tikslinis kompiuteris neįjungė ryšio",
+  "over the USB cable": "per USB kabelį",
+  "USB network": "Tinklas per USB",
+  "Network over the target's USB cable": "Tinklas per tikslinio kompiuterio USB kabelį",
+  "For a device with no network cable of its own. The target gets a USB network card, \"ESP-KVM Network\"; share the target's connection on it (macOS: Internet Sharing; Linux: a \"Shared to other computers\" connection; Windows: Internet Connection Sharing) and this device takes an address from it. Ethernet and WiFi stay first while they are up. The link is there only while the target's system is running and sharing: not in its BIOS, while it restarts or after it crashes, so keep another way in for those. Uses the endpoints of the serial port over USB or the gamepad, so it may not fit with all of them, and not with the old BIOS keyboard or a pad-only gamepad. Takes effect after a restart.": "Įrenginiui be savo tinklo kabelio. Tikslinis kompiuteris gauna USB tinklo plokštę \"ESP-KVM Network\"; bendrinkite joje tikslinio kompiuterio ryšį (macOS: Internet Sharing; Linux: ryšys \"Shared to other computers\"; Windows: Internet Connection Sharing), ir šis įrenginys gaus iš jo adresą. Ethernet ir WiFi lieka pirmi, kol jie veikia. Ryšys yra tik tol, kol tikslinio kompiuterio sistema veikia ir bendrina ryšį: ne jo BIOS, ne paleidžiant iš naujo ir ne po strigties, todėl tokiems atvejams palikite kitą prieigos būdą. Naudoja nuosekliojo prievado per USB arba žaidimų pulto galinius taškus, todėl gali netilpti su visais jais, ir ne kartu su klaviatūra senam BIOS arba vien žaidimų pultu. Įsigalioja paleidus iš naujo."
 }

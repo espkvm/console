@@ -115,6 +115,7 @@ import {
 } from "./state/device";
 import { loadSession, logout, type SessionState } from "./state/auth";
 import { toast } from "./state/toasts";
+import { reportTracker, usbNetView } from "./state/usbNet";
 import { createProfile, dismissAsk, loadProfiles, ownValue, profiles } from "./state/profiles";
 import { recordVideo } from "./state/videoHistory";
 import {
@@ -157,6 +158,19 @@ const caps = ref<Record<string, Capability>>({});
 const usbCaptureActive = ref(false);
 const status = ref<VideoStatus | null>(null);
 const system = ref<SystemInfo | null>(null);
+/* The system report shown is current: asked for in contact, and contact has
+   not been lost since (usbNet.ts). */
+const systemFresh = ref(false);
+/* Shows whether the USB report is current, and looks again when it would go
+   stale by age: the polls that would otherwise look can hang (usbNet.ts). */
+let usbStatusTimer = 0;
+function showUsbStatus(): void {
+  window.clearTimeout(usbStatusTimer);
+  const left = reports.freshFor();
+  systemFresh.value = left > 0;
+  if (left) usbStatusTimer = window.setTimeout(showUsbStatus, left);
+}
+const reports = reportTracker();
 /* Set once the running firmware version stops matching the one this page loaded
    with - i.e. the device was updated (OTA) under an open tab or installed PWA.
    The page then offers a reload so a stale console can never drive new firmware. */
@@ -1330,7 +1344,9 @@ function onLiveness(l: Liveness) {
   if (l === "live") livePulse.value++;
 }
 watch(online, (on) => {
-  if (!on) liveness.value = "unknown";
+  if (!on) {
+    liveness.value = "unknown";
+  }
 });
 function onlineTitle(l: Liveness): string {
   switch (l) {
@@ -1613,7 +1629,7 @@ async function setCodec(name: "mjpeg" | "h264") {
    lit, "idle" is present-but-inactive (HDMI cable up, no picture), "off" is
    nothing. */
 type Conn = {
-  id: "hdmi" | "usb-video" | "usb" | "sd" | "ethernet" | "wifi" | "ap" | "vpn" | "mqtt" | "mem";
+  id: "hdmi" | "usb-video" | "usb" | "sd" | "ethernet" | "wifi" | "ap" | "usbnet" | "vpn" | "mqtt" | "mem";
   title: string;
   state: "on" | "idle" | "off";
 };
@@ -1672,6 +1688,24 @@ function netPill(): Conn {
       : t("Ethernet - link down"),
     state: net?.up ? "on" : "off",
   };
+}
+
+function usbNetPill(): Conn | null {
+  const net = system.value?.net;
+  /* Like the HDMI pill, no state rather than a stale green one while the
+     report predates the last loss of contact (usbNet.ts). */
+  switch (usbNetView(net, online.value && systemFresh.value).pill) {
+    case null:
+      return null;
+    case "unknown":
+      return { id: "usbnet", title: t("USB network"), state: "off" };
+    case "address":
+      return { id: "usbnet", title: t("USB network - {ip}", { ip: net?.usb?.ip4 ?? "" }), state: "on" };
+    case "waiting":
+      return { id: "usbnet", title: t("USB network - waiting for an address from the target"), state: "idle" };
+    case "off":
+      return { id: "usbnet", title: t("USB network - the target has not turned the link on"), state: "off" };
+  }
 }
 
 /* Switch the active link. net_mode is reboot-flagged, so this saves it and
@@ -1759,7 +1793,7 @@ const netModes = computed(() =>
 /* The network pill's popup is the whole network panel rather than a plain
    tooltip: how the device is connected, and every address it can be reached on. */
 const isNetPill = computed(() =>
-  ["ethernet", "wifi", "ap"].includes(connDetail.value ?? ""),
+  ["ethernet", "wifi", "ap", "usbnet"].includes(connDetail.value ?? ""),
 );
 
 /* The USB pill's popup carries the one repair that belongs to it. */
@@ -1818,8 +1852,15 @@ const netAddrs = computed<Addr[]>(() => {
       url: addrUrl(`${net.hostname}.local`),
     });
   }
-  if (net?.ip4) {
-    rows.push({ label: "IPv4", value: net.ip4, note: "", url: addrUrl(net.ip4) });
+  /* The USB link's address reaches the device from the target only, so it says
+     so, and it is left out while the report about it is stale (usbNet.ts). */
+  const usb = usbNetView(net, online.value && systemFresh.value);
+  if (net?.ip4 && usb.showMain) {
+    const note = usb.mainIsUsb ? t("over the USB cable") : "";
+    rows.push({ label: "IPv4", value: net.ip4, note, url: addrUrl(net.ip4) });
+  }
+  if (usb.ownRow) {
+    rows.push({ label: "IPv4", value: usb.ownRow, note: t("over the USB cable"), url: addrUrl(usb.ownRow) });
   }
   if (net?.ip4Backup) {
     rows.push({
@@ -1898,6 +1939,10 @@ const conns = computed<Conn[]>(() => {
     },
     netPill(),
   ];
+  /* The network over the target's cable is a link of its own, next to the one
+     the mode chose: shown whenever the setting has it on. */
+  const usbNet = usbNetPill();
+  if (usbNet) list.push(usbNet);
   /* One VPN pill, for whichever backend is active (they are mutually exclusive).
      Shown only when a VPN is on - a persistent grey icon would be noise. */
   const w = system.value?.wg;
@@ -1934,6 +1979,11 @@ const conns = computed<Conn[]>(() => {
     list.push({ id: "mem", title: memLowText(mem), state: "idle" });
   }
   return list;
+});
+/* A popup whose pill has gone (the USB network turned off, the VPN stopped)
+   would stay open with no title and no pill to close it from. */
+watch(conns, (list) => {
+  if (connDetail.value && !list.some((c) => c.id === connDetail.value)) connDetail.value = null;
 });
 
 function memLowText(m: MemLow): string {
@@ -2140,7 +2190,10 @@ async function startConsole() {
   /* The keyboard socket waits for this point rather than opening with the page:
      before the sign-in the device refuses it, over and over. */
   input.control.start();
+  /* Signed in just now, so in contact, whatever the video poll last met. */
+  reports.started();
   try {
+    const ask = reports.ask();
     const [s, v, c, sys] = await Promise.all([
       loadSchema(),
       loadValues(),
@@ -2152,6 +2205,8 @@ async function startConsole() {
     values.value = v;
     caps.value = c;
     system.value = sys;
+    reports.answer(ask);
+    showUsbStatus();
     bootVersion = sys.version;
     reportRestart(sys.version, sys.coproc?.fw, sys.trialSeconds);
     ready.value = true;
@@ -2204,10 +2259,16 @@ async function startConsole() {
         toast.info(t("Device is back"));
       }
       interval = 1000;
+      reports.polled(true);
+      showUsbStatus();
       status.value = s;
       recordVideo(s);
       followProfile(s.profile);
     } catch (err) {
+      /* On every failure, not only when contact goes: the first poll can fail
+         before there was any contact to lose (usbNet.ts). */
+      reports.polled(false);
+      showUsbStatus();
       if (err instanceof Unauthorized) {
         /* Not a network problem: the device is answering, it just does not
            know us any more. The sign-in form takes over (onSignedOut) -
@@ -2247,7 +2308,12 @@ async function startConsole() {
   clearInterval(systemPollId);
   systemPollId = window.setInterval(async () => {
     try {
-      system.value = await loadSystemInfo();
+      const ask = reports.ask();
+      const sys = await loadSystemInfo();
+      const answer = reports.answer(ask);
+      if (answer === "drop") return;
+      system.value = sys;
+      showUsbStatus();
       /* Firmware updated under us? The embedded console is now out of date. */
       if (bootVersion && system.value.version && system.value.version !== bootVersion) {
         firmwareChanged.value = true;
@@ -2350,6 +2416,7 @@ onUnmounted(() => {
   clearTimeout(signedOutId);
   clearTimeout(pollId);
   clearInterval(systemPollId);
+  clearTimeout(usbStatusTimer);
   clearInterval(screenTextPollId);
   clearTimeout(textRetryId);
   textStream?.stop();
@@ -3479,7 +3546,7 @@ const LED_BITS: Array<[number, string]> = [
               <template v-if="isNetPill">
                 <template v-if="netAddrs.length">
                   <span class="conn-switch-title">{{ t("Reachable at") }}</span>
-                  <div v-for="a in netAddrs" :key="a.label + a.value" class="conn-addr">
+                  <div v-for="a in netAddrs" :key="a.label + a.value + a.note" class="conn-addr">
                     <span class="conn-addr-label">
                       {{ a.label }}<template v-if="a.note"> &middot; {{ a.note }}</template>
                     </span>
