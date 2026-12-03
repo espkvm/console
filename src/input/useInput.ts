@@ -39,15 +39,18 @@ export interface InputOptions {
   /** When true, touch mode owns the surface and desktop pointer handling stands down. */
   touchActive?: Ref<boolean>;
   /**
-   * Esc goes to the target instead of giving control back. True while the
-   * browser holds the keys for us (Keyboard Lock, full screen): holding Esc
-   * then leaves full screen, and the caller gives control back on that.
+   * The browser holds the keys for us (Keyboard Lock, full screen). Esc then
+   * reaches the page even with the pointer locked.
    */
   escToTarget?: Ref<boolean>;
+  /** Esc went down (sent to the target, the hold to give control back started) or up. */
+  onEsc?(down: boolean): void;
   onDisengage(): void;
 }
 
 const MAX_KEYS = 6;
+/** How long Esc is held to give control back. A tap goes to the target. */
+export const ESC_HOLD_MS = 800;
 /** Shortest gap between two pointer moves sent to the device. 8 ms is still
  *  twice the rate a 60 Hz pointermove gives; 4 loaded a device reached over
  *  Tailscale, where every packet is encrypted once more, until its sound
@@ -354,20 +357,40 @@ export function useInput(opts: InputOptions) {
     const send = (e: KeyboardEvent) =>
       control.keyboard(modifierMask(e), [...held].slice(0, MAX_KEYS));
 
+    let escTimer = 0;
+    const giveBack = () => {
+      clearTimeout(escTimer);
+      escTimer = 0;
+      /* Release synchronously, before disengaging - not through the async
+         watchEffect, which could fire after the channel has moved on. */
+      releaseEverything();
+      opts.onDisengage();
+    };
+
     const onDown = (e: KeyboardEvent) => {
-      /* Esc hands control back rather than reaching the target; the macro bar
-         exists so it can still be sent deliberately. With the keys captured it
-         is the target's, and holding it is the way out. Its repeats are not
-         sent: they come while it is held to leave, and the target needs one. */
-      if (e.key === "Escape" && opts.escToTarget?.value) {
+      /*
+       * Esc is a key people press all the time in vim, a shell or a BIOS, so a
+       * tap goes to the target and holding it gives control back. The tap is
+       * sent as a press and a release at once: a key held to leave must not
+       * auto-repeat on the target. With the pointer locked (relative mode) and
+       * no Keyboard Lock, the browser ends the lock on Esc by itself, and that
+       * gives control back (pointerlockchange above): nothing is sent then.
+       */
+      if (e.key === "Escape") {
         e.preventDefault();
         if (e.repeat) return;
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        /* Release synchronously, before disengaging - not through the async
-           watchEffect, which could fire after the channel has moved on. */
-        releaseEverything();
-        opts.onDisengage();
+        if (document.pointerLockElement && !opts.escToTarget?.value) {
+          giveBack();
+          return;
+        }
+        const esc = usageForCode("Escape");
+        if (esc) {
+          control.keyboard(modifierMask(e), [...held, esc].slice(0, MAX_KEYS));
+          send(e);
+        }
+        clearTimeout(escTimer);
+        escTimer = window.setTimeout(giveBack, ESC_HOLD_MS);
+        opts.onEsc?.(true);
         return;
       }
       e.preventDefault();
@@ -386,6 +409,13 @@ export function useInput(opts: InputOptions) {
 
     const onUp = (e: KeyboardEvent) => {
       e.preventDefault();
+      if (e.key === "Escape") {
+        /* Let go before the hold time: it was a tap, already sent. */
+        clearTimeout(escTimer);
+        escTimer = 0;
+        opts.onEsc?.(false);
+        return;
+      }
       if (mediaUsage(e)) {
         control.consumer(0);
         return;
@@ -409,6 +439,7 @@ export function useInput(opts: InputOptions) {
     window.addEventListener("blur", onBlur);
 
     onCleanup(() => {
+      clearTimeout(escTimer);
       window.removeEventListener("keydown", onDown, true);
       window.removeEventListener("keyup", onUp, true);
       window.removeEventListener("blur", onBlur);

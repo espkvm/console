@@ -737,6 +737,62 @@
   pointer-events: none;
 }
 
+/* Esc went to the target: how to give control back, shown on every press near
+   the bottom of the picture. The bar fills over the hold time (useInput,
+   ESC_HOLD_MS); let go early and the note fades. */
+.screen-esc {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-sunken) 88%, transparent);
+  border: 1px solid var(--border);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: screen-esc-fade 1.2s ease forwards;
+}
+.screen-esc-holding {
+  animation: none;
+}
+.screen-esc-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.screen-esc-holding .screen-esc-bar {
+  animation: screen-esc-fill linear forwards;
+}
+@keyframes screen-esc-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes screen-esc-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-esc-holding .screen-esc-bar {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
 /* ---- full screen without the bars (ui/immersive.ts) --------------------- */
 
 /* The bars leave the flow and slide off the edges; shown, they come back over

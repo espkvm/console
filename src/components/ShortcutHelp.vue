@@ -2,14 +2,14 @@
 /*
  * The console's keyboard shortcuts on one card, opened with "?". The letters
  * work while the target does not have control; with control every key goes to
- * the target, and Esc is the way back.
+ * the target, and holding Esc is the way back.
  */
 import Keys from "./Keys.vue";
 import KeyText from "./KeyText.vue";
 import Icon from "./Icon.vue";
 import { t, tm } from "../i18n";
 
-const props = defineProps<{ keyLock: boolean; watchOnly?: boolean }>();
+const props = defineProps<{ keyLock: boolean; watchOnly?: boolean; relative?: boolean }>();
 
 /* Keyboard Lock: Chrome and Edge only. */
 const lockable = !!(navigator as Navigator & { keyboard?: { lock?: unknown } }).keyboard?.lock;
@@ -52,8 +52,8 @@ const list = props.watchOnly ? CONSOLE.filter(([k]) => !WATCH_ONLY.has(k)) : CON
       <h3>{{ t("While you have control") }}</h3>
       <dl class="sh-list">
         <dt><Keys combo="Esc" /></dt>
-        <dd v-if="lockable && keyLock">{{ t("Gives control back. In full screen it goes to the target, and holding it leaves full screen and gives control back.") }}</dd>
-        <dd v-else><KeyText :text="t('Gives control back. To send [[Esc]] to the target, use Input -> Esc.')" /></dd>
+        <dd v-if="!relative || (lockable && keyLock)">{{ t("A tap goes to the target. Hold it to give control back.") }}</dd>
+        <dd v-else><KeyText :text="t('Gives control back: the browser ends the mouse capture on it. To send [[Esc]] to the target, use Input -> Esc, or full screen with the keyboard lock on.')" /></dd>
         <dt><Keys combo="Ctrl+Alt+Del" /></dt>
         <dd>{{ t("Windows on your own computer takes it. Use Input -> Ctrl+Alt+Del.") }}</dd>
         <dt><Keys combo="Alt+Tab" /> <Keys combo="Win" /></dt>

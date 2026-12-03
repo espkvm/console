@@ -65,7 +65,7 @@ import TouchControls from "./components/TouchControls.vue";
 import UpdateWidget from "./components/UpdateWidget.vue";
 import TrialBanner from "./components/TrialBanner.vue";
 import BrowserMediaBanner from "./components/BrowserMediaBanner.vue";
-import { useInput } from "./input/useInput";
+import { useInput, ESC_HOLD_MS } from "./input/useInput";
 import { soundHeld } from "./video/sound";
 import { NO_ZOOM, useTouch, type Zoom } from "./input/useTouch";
 import { usePadMouse } from "./input/padMouse";
@@ -998,6 +998,7 @@ const input = useInput({
   fit,
   touchActive: touchMode,
   escToTarget: computed(() => keyLockOn.value),
+  onEsc,
   onDisengage: () => (engaged.value = false),
 });
 
@@ -2560,6 +2561,29 @@ function onEngage(e: PointerEvent) {
   input.engageFromPointer(e);
 }
 
+/* Esc: every press goes to the target, so say each time how to give control
+   back, as a browser says how to leave full screen. The bar fills over the
+   hold time; let go early and the note fades. */
+const escHint = ref<"" | "holding" | "sent">("");
+let escHintId = 0;
+function onEsc(down: boolean) {
+  clearTimeout(escHintId);
+  if (down) {
+    escHint.value = "";
+    /* Off and on, so a second press restarts the bar. */
+    void nextTick(() => (escHint.value = "holding"));
+  } else {
+    escHint.value = "sent";
+    escHintId = window.setTimeout(() => (escHint.value = ""), 1200);
+  }
+}
+watch(engaged, (on) => {
+  if (!on) {
+    clearTimeout(escHintId);
+    escHint.value = "";
+  }
+});
+
 /* In "Click" mode a click on the picture does not take control - the invitation
    is the button - so wave the button instead of doing nothing. "Click anywhere"
    takes the click on the picture itself: the engaging click only moves the
@@ -2632,10 +2656,10 @@ const askingSelect = computed(
  * browser will hand them over for the asking; Firefox and Safari have nothing
  * like it, and there the button is not shown.
  *
- * Two ways out, and neither can be taken away: Esc hands control back here,
- * which drops the lock with it, and holding Esc for a couple of seconds is the
- * browser's own way out of full screen. Esc for the target itself goes through
- * the macro bar, as it did before.
+ * Two ways out, and neither can be taken away: holding Esc hands control back
+ * here (useInput, ESC_HOLD_MS), which drops the lock with it, and holding it
+ * for a couple of seconds more is the browser's own way out of full screen. A
+ * tap of Esc goes to the target, with or without the lock.
  */
 const KEYLOCK_KEY = "espkvm:keylock";
 type KeyboardLockNav = Navigator & {
@@ -3261,7 +3285,15 @@ const LED_BITS: Array<[number, string]> = [
                 : t("Click to control the target")
             }}
             <span class="screen-engage-hint"
-              ><template v-for="(part, i) in keySlots(t('{esc} gives control back. {help} lists the shortcuts.'))" :key="i"
+              ><template
+                v-for="(part, i) in keySlots(
+                  pointerMode === 'relative'
+                    ? keyLockSupported
+                      ? t('{esc} gives control back. To send it to the target, go full screen with the keyboard lock on. {help} lists the shortcuts.')
+                      : t('{esc} gives control back. {help} lists the shortcuts.')
+                    : t('Hold {esc} to give control back. {help} lists the shortcuts.'),
+                )"
+                :key="i"
                 ><Keys v-if="i % 2" :combo="part === 'help' ? '?' : 'Esc'" /><template v-else>{{ part }}</template></template
               ></span
             >
@@ -3269,6 +3301,12 @@ const LED_BITS: Array<[number, string]> = [
 
           <!-- While the keys are ours, say so and say the way out: a captured
                Alt+Tab that does nothing locally reads as a hung browser. -->
+          <div v-if="escHint && engaged" :class="['screen-esc', { 'screen-esc-holding': escHint === 'holding' }]">
+            <template v-for="(part, i) in keySlots(t('{esc} went to the target \u2014 hold {esc} to give control back'))" :key="i"
+              ><Keys v-if="i % 2" combo="Esc" /><template v-else>{{ part }}</template></template
+            >
+            <span class="screen-esc-bar" :style="{ animationDuration: ESC_HOLD_MS + 'ms' }" />
+          </div>
           <div v-if="keyLockOn" class="screen-keylock">
             <template v-for="(part, i) in keySlots(t('Shortcuts and {esc} go to the target \u2014 hold {esc} to give them back'))" :key="i"
               ><Keys v-if="i % 2" combo="Esc" /><template v-else>{{ part }}</template></template
@@ -4033,6 +4071,7 @@ const LED_BITS: Array<[number, string]> = [
       v-if="shortcutsOpen"
       :key-lock="keyLockWanted"
       :watch-only="signedInToWatch"
+      :relative="pointerMode === 'relative'"
       @close="shortcutsOpen = false"
     />
     <ToastHost />
