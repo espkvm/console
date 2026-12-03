@@ -10,12 +10,20 @@
 export interface UsbNetInfo {
   active?: string;
   ip4?: string;
-  usb?: { up: boolean; ip4: string } | null;
+  usb?: {
+    up: boolean;
+    ip4: string;
+    /** Why there is no address although the target offered one: "subnet"
+     *  (Ethernet or Wi-Fi is on it) or "range" (the tailnet's or the hotspot's). */
+    dropped?: string;
+    /** Turned on, but the active profile's USB mode left it off the port. */
+    leftOutBy?: string;
+  } | null;
 }
 
 export interface UsbNetView {
   /** The pill: null without the function, "unknown" while the report is stale. */
-  pill: null | "unknown" | "address" | "waiting" | "off";
+  pill: null | "unknown" | "address" | "waiting" | "off" | "profile" | "subnet" | "range";
   /** The address the USB link has, to list as its own row; "" for none. */
   ownRow: string;
   /** The main IPv4 address is the USB link's, so it is marked as such. */
@@ -35,7 +43,17 @@ export function usbNetView(net: UsbNetInfo | null | undefined, fresh: boolean): 
   if (!usb) return { pill: null, ownRow: "", mainIsUsb, showMain };
   if (!fresh) return { pill: "unknown", ownRow: "", mainIsUsb, showMain };
   return {
-    pill: usb.ip4 ? "address" : usb.up ? "waiting" : "off",
+    pill: usb.leftOutBy
+      ? "profile"
+      : usb.ip4
+        ? "address"
+        : usb.dropped === "subnet"
+          ? "subnet"
+          : usb.dropped === "range"
+            ? "range"
+            : usb.up
+              ? "waiting"
+              : "off",
     /* Its own row while another link carries the traffic, even if both
        networks handed out the same number. */
     ownRow: usb.ip4 && !mainIsUsb ? usb.ip4 : "",

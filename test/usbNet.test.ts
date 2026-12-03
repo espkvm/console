@@ -188,3 +188,11 @@ test("signing back in starts over: the new report is current, an old reply is no
   assert.equal(r2.answer(old), "stale");
   assert.equal(r2.fresh(), false);
 });
+
+test("the pill says why the USB network is off", () => {
+  const base = { active: "ethernet", ip4: "192.0.2.10" };
+  assert.equal(usbNetView({ ...base, usb: { up: false, ip4: "", leftOutBy: "Nintendo Switch" } }, true).pill, "profile");
+  assert.equal(usbNetView({ ...base, usb: { up: true, ip4: "", dropped: "subnet" } }, true).pill, "subnet");
+  assert.equal(usbNetView({ ...base, usb: { up: true, ip4: "", dropped: "range" } }, true).pill, "range");
+  assert.equal(usbNetView({ ...base, usb: { up: true, ip4: "198.51.100.3", dropped: "" } }, true).pill, "address");
+});

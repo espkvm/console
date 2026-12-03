@@ -345,7 +345,7 @@ export interface SystemInfo {
      * DHCP server gave an address ("" before). Null when the setting is off,
      * absent on older firmware.
      */
-    usb?: { up: boolean; ip4: string } | null;
+    usb?: { up: boolean; ip4: string; dropped?: string; leftOutBy?: string } | null;
   };
   /**
    * ATX power control state, when the firmware reports it.

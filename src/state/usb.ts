@@ -28,6 +28,9 @@ export interface UsbPort {
    * refuses turning the network on; "" when none. Absent on older firmware and without the USB network.
    */
   netBlockedBy?: string;
+  /** A profile of one's own is active: the old BIOS keyboard or a pad-only
+   *  gamepad in it is not refused, it leaves the USB network out meanwhile. */
+  netProfileMayDrop?: boolean;
 }
 
 /* Bits, as usb_budget.h numbers them. */
@@ -104,9 +107,8 @@ export function heldNow(port: UsbPort | null, netAsked: unknown, values: Vals): 
 }
 
 /**
- * The saved profile that keeps the USB network from being turned on by setting
- * @p key to @p value, or "": the firmware checks every profile, not just the
- * values in the table.
+ * "Default" when its own USB mode keeps the USB network from being turned on
+ * by setting @p key to @p value, or "". Other profiles do not block it.
  */
 export function netBlocker(port: UsbPort | null, key: string, value: unknown): string {
   return key === "usb_net" && num(value) !== 0 ? (port?.netBlockedBy ?? "") : "";

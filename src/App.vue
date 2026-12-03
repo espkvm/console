@@ -1706,6 +1706,24 @@ function usbNetPill(): Conn | null {
       return { id: "usbnet", title: t("USB network - waiting for an address from the target"), state: "idle" };
     case "off":
       return { id: "usbnet", title: t("USB network - the target has not turned the link on"), state: "off" };
+    case "profile":
+      return {
+        id: "usbnet",
+        title: t("USB network - off while profile \"{name}\" is active", { name: net?.usb?.leftOutBy ?? "" }),
+        state: "off",
+      };
+    case "subnet":
+      return {
+        id: "usbnet",
+        title: t("USB network - the target's address is on the same subnet as Ethernet or Wi-Fi: give its sharing another range"),
+        state: "off",
+      };
+    case "range":
+      return {
+        id: "usbnet",
+        title: t("USB network - the target gave an address in the tailnet's or the hotspot's range: give its sharing another one"),
+        state: "off",
+      };
   }
 }
 

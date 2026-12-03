@@ -132,9 +132,12 @@ function blocked(key: string): string | null {
 /* A choice is offered only if the set still fits with it, and the firmware
    takes it: not the USB network together with a mode that leaves it out. */
 function refusal(key: string, value: number | boolean): "" | "net" | "profile" | "held" | "room" {
-  if (netConflict(props.values, key, Number(value))) return "net";
+  /* Under a profile of one's own the old BIOS keyboard and a pad-only gamepad
+     are allowed: they leave the USB network out while that profile is active. */
+  const mayDrop = port.value?.netProfileMayDrop === true;
+  if (!mayDrop && netConflict(props.values, key, Number(value))) return "net";
   if (netBlocker(port.value, key, Number(value))) return "profile";
-  if (netConflict(props.values, key, Number(value), heldNow(port.value, netAsked.value, props.values))) return "held";
+  if (!mayDrop && netConflict(props.values, key, Number(value), heldNow(port.value, netAsked.value, props.values))) return "held";
   if (port.value && !fitsWith(port.value, props.values, key, Number(value))) return "room";
   return "";
 }
