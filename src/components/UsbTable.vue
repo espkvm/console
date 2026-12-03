@@ -6,7 +6,7 @@
  * not fit is offered disabled. The device sends the weight of every set, so
  * nothing here does the FIFO math (state/usb.ts).
  */
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { t } from "../i18n";
 import {
   choiceLabel,
@@ -16,7 +16,7 @@ import {
   type Setting,
   type Values,
 } from "../state/device";
-import { bit, fitsWith, fnsFromValues, inEndpoints, weigh, type UsbFn, type UsbPort } from "../state/usb";
+import { bit, fitsWith, fnsFromValues, heldNow, heldPoller, inEndpoints, netBlocker, netConflict, weigh, type UsbFn, type UsbPort } from "../state/usb";
 
 const props = defineProps<{
   schema: Setting[];
@@ -29,15 +29,29 @@ const emit = defineEmits<{ (e: "open", key: string): void }>();
 
 const port = ref<UsbPort | null>(null);
 const failed = ref("");
-async function refresh() {
-  try {
-    port.value = await loadUsb();
-    failed.value = "";
-  } catch (e) {
-    failed.value = e instanceof Error ? e.message : String(e);
-  }
-}
+/* usb_net as the port shown was asked for: a save since that turns it off
+   counts as a hold until a newer port says otherwise (heldNow). */
+const netAsked = ref<unknown>(null);
+let netAsking: unknown = null;
+/* While turning the USB network off is on trial, nothing else says when that
+   is kept: the poller looks again until it is. Only the newest load is shown,
+   and each load replaces the one before, so netAsking is the shown one's. */
+const poller = heldPoller(
+  (signal) => {
+    netAsking = props.values.usb_net ?? 0;
+    return loadUsb(signal);
+  },
+  (p, error) => {
+    port.value = p;
+    failed.value = error;
+    if (!error) netAsked.value = netAsking;
+  },
+  undefined,
+  t("no answer"),
+);
+const refresh = poller.refresh;
 onMounted(refresh);
+onBeforeUnmount(poller.stop);
 
 interface Row {
   title: string;
@@ -52,6 +66,7 @@ const ROWS: Row[] = [
   { title: "Serial port", fns: ["serial"], key: "usb_serial" },
   { title: "Sound over USB", fns: ["speaker"], key: "aud_usb" },
   { title: "USB screen sharing", fns: ["video"] },
+  { title: "USB network", fns: ["net"], key: "usb_net" },
 ];
 
 const mask = (fns: UsbFn[]) => fns.reduce((m, f) => m | bit(f), 0);
@@ -70,7 +85,10 @@ const planned = computed(() => asked.value | (videoFits.value ? bit("video") : 0
 const weight = computed(() => (port.value ? weigh(port.value, planned.value) : null));
 const pending = computed(() => port.value !== null && port.value.on !== planned.value);
 
-const rows = computed(() => ROWS.filter((r) => r.fns[0] !== "video" || videoBuilt.value));
+/* Screen sharing where the firmware has it; the network where it has the setting. */
+const rows = computed(() =>
+  ROWS.filter((r) => (r.fns[0] === "video" ? videoBuilt.value : r.fns[0] !== "net" || setting(r.key))),
+);
 
 function endpoints(r: Row): number {
   const p = port.value;
@@ -111,9 +129,43 @@ function blocked(key: string): string | null {
   const s = setting(key);
   return s ? settingBlockedReason(s, props.caps) : null;
 }
-/* A choice is offered only if the set still fits with it. */
+/* A choice is offered only if the set still fits with it, and the firmware
+   takes it: not the USB network together with a mode that leaves it out. */
+function refusal(key: string, value: number | boolean): "" | "net" | "profile" | "held" | "room" {
+  if (netConflict(props.values, key, Number(value))) return "net";
+  if (netBlocker(port.value, key, Number(value))) return "profile";
+  if (netConflict(props.values, key, Number(value), heldNow(port.value, netAsked.value, props.values))) return "held";
+  if (port.value && !fitsWith(port.value, props.values, key, Number(value))) return "room";
+  return "";
+}
 function fits(key: string, value: number | boolean): boolean {
-  return !port.value || fitsWith(port.value, props.values, key, Number(value));
+  return !refusal(key, value);
+}
+/* Why a choice is offered disabled: a few words after an option's name. */
+function why(key: string, value: number): string {
+  const r = refusal(key, value);
+  if (r === "net") return t("not with the USB network");
+  if (r === "held") return t("not until the USB network is off for good");
+  return r === "room" ? t("no room") : "";
+}
+/* Why a checkbox is disabled, as its tooltip. */
+function boxTitle(key: string): string {
+  if (settingOn(key)) return "";
+  switch (refusal(key, true)) {
+    case "net":
+      if (key !== "usb_net") return t("Not with the USB network: turn it off first.");
+      return settingOn("usb_legacy") ? t("Not with the old BIOS keyboard") : t("Not with a pad-only gamepad");
+    case "profile":
+      return t("Not with profile \"{name}\": it has the old BIOS keyboard or a pad-only gamepad.", {
+        name: netBlocker(port.value, key, true),
+      });
+    case "held":
+      return t("Not until the USB network is off for good: choose this once the device is back after the restart.");
+    case "room":
+      return t("No room: turn something else off first.");
+    default:
+      return "";
+  }
 }
 
 async function pick(key: string, e: Event) {
@@ -194,6 +246,7 @@ const pct = (used: number, max: number) => `${Math.min(100, (100 * used) / max)}
                     type="checkbox"
                     :checked="settingOn(r.key)"
                     :disabled="disabled || (!settingOn(r.key) && !fits(r.key, true))"
+                    :title="boxTitle(r.key)"
                     @change="flip(r.key, $event)"
                   />
                   {{ t("Old BIOS keyboard") }}
@@ -211,7 +264,7 @@ const pct = (used: number, max: number) => `${Math.min(100, (100 * used) / max)}
                     :value="i"
                     :disabled="i !== Number(values[r.key] ?? 0) && !fits(r.key, i)"
                   >
-                    {{ t(choiceLabel(setting(r.key)!, i)) }}{{ i !== Number(values[r.key] ?? 0) && !fits(r.key, i) ? " - " + t("no room") : "" }}
+                    {{ t(choiceLabel(setting(r.key)!, i)) }}{{ i !== Number(values[r.key] ?? 0) && !fits(r.key, i) ? " - " + why(r.key, i) : "" }}
                   </option>
                 </select>
                 <input
@@ -220,7 +273,7 @@ const pct = (used: number, max: number) => `${Math.min(100, (100 * used) / max)}
                   :aria-label="t(r.title)"
                   :checked="settingOn(r.key)"
                   :disabled="disabled || (!settingOn(r.key) && !fits(r.key, true))"
-                  :title="!settingOn(r.key) && !fits(r.key, true) ? t('No room: turn something else off first.') : ''"
+                  :title="boxTitle(r.key)"
                   @change="flip(r.key, $event)"
                 />
               </template>

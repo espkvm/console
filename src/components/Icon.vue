@@ -109,6 +109,13 @@ const PATHS = {
     "M6 7.5h12v6h-2v2h-3v2h-2v-2H8v-2H6z",
     "M8 9.5v2.5M10.7 9.5v2.5M13.3 9.5v2.5M16 9.5v2.5",
   ],
+  /* Network over the target's USB cable: a plug feeding a row of hosts. */
+  usbnet: [
+    "M9 2h6v5H9z",
+    "M10.8 3.6v1.6M13.2 3.6v1.6",
+    "M12 7v5M6 12h12M6 12v3M12 12v3M18 12v3",
+    "M4.5 15h3v3h-3zM10.5 15h3v3h-3zM16.5 15h3v3h-3z",
+  ],
   /* WiFi station: the signal fan opening upward, with the device as a dot. */
   wifi: [
     "M2.5 9.5a13 13 0 0 1 19 0",
