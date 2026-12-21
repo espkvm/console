@@ -1667,7 +1667,13 @@ async function doRevertCert() {
                 ></textarea>
 
                 <!-- Not a login form: without these a browser puts the console's own
-                     saved user name into fields like the MQTT user. -->
+                     saved user name into fields like the MQTT user. Read-only until
+                     focused for the same reason the secret field above is: some
+                     browsers and managers ignore autocomplete="off" and fill anyway,
+                     and because a text setting commits on change, such a fill is
+                     saved silently - which is how an autofilled code once replaced
+                     the Username (sec_user) and locked the owner out. A read-only
+                     field is not autofilled; a click or tab still edits it. -->
                 <input
                   v-else
                   :id="`set-${s.key}`"
@@ -1677,6 +1683,8 @@ async function doRevertCert() {
                   data-1p-ignore
                   data-lpignore="true"
                   data-form-type="other"
+                  readonly
+                  @focus="($event.target as HTMLInputElement).readOnly = false"
                   :maxlength="s.maxLength"
                   :value="shown(s.key, String(values[s.key] ?? ''))"
                   :disabled="!!sectionBlocked || !!blockedFor(s)"
